@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Think AI — Complete (Voice + Image + 8 Languages)</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#010409; font-family: system-ui, 'Inter', sans-serif; color:#e2e8f0; height:100vh; display:flex; overflow:hidden; }
+    .sidebar { width:280px; background:#0a0f1a; border-right:1px solid #1e2a3a; display:flex; flex-direction:column; padding:20px 16px; gap:16px; overflow-y:auto; }
+    .logo { font-size:22px; font-weight:bold; background:linear-gradient(90deg,#a855f7,#00e5ff); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .new-chat-btn { background:linear-gradient(95deg,#7c3aed,#2dd4bf); border:none; padding:10px; border-radius:12px; color:white; font-weight:600; cursor:pointer; font-size:14px; }
+    .new-chat-btn:hover { opacity:0.9; }
+    .section-label { font-size:11px; color:#6c86a3; text-transform:uppercase; margin-top:8px; }
+    select, .api-input { background:#0f121c; border:1px solid #25324f; border-radius:10px; padding:8px 10px; color:white; width:100%; outline:none; font-size:13px; }
+    select option { background:#0f121c; }
+    .api-key-wrapper { display:flex; gap:6px; align-items:center; }
+    .icon-btn { background:#1e293b; border:none; border-radius:8px; width:34px; height:34px; cursor:pointer; color:white; flex-shrink:0; }
+    .icon-btn:hover { background:#2d3a52; }
+    .model-badge { background:#0b1019; border-radius:12px; padding:10px; font-size:12px; text-align:center; border:1px solid #2d3748; color:#94a3b8; line-height:1.8; }
+    .sidebar-footer { margin-top:auto; font-size:10px; text-align:center; color:#4b556b; line-height:1.6; }
+    .sidebar-footer a { color:#00e5ff; }
+    .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+    .topbar { padding:12px 20px; background:#0a0f1a80; backdrop-filter:blur(8px); border-bottom:1px solid #1e2a3a; display:flex; justify-content:space-between; align-items:center; }
+    .menu-toggle { display:none; background:none; border:none; color:white; font-size:24px; cursor:pointer; }
+    #msgCount { font-size:12px; background:#0e1422; padding:4px 12px; border-radius:20px; }
+    #chatBox { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; }
+    #chatBox::-webkit-scrollbar { width:6px; }
+    #chatBox::-webkit-scrollbar-thumb { background:#1e2a3a; border-radius:3px; }
+    .msg-wrapper { display:flex; flex-direction:column; gap:4px; max-width:85%; }
+    .user { align-self:flex-end; }
+    .bot { align-self:flex-start; }
+    .msg-meta { font-size:10px; color:#6c86a3; display:flex; gap:8px; }
+    .msg-bubble { padding:10px 16px; border-radius:18px; font-size:14px; line-height:1.6; background:#0f1622; border:1px solid #242f41; }
+    .user .msg-bubble { background:#1a1f2f; border-color:#4a3b7c; border-bottom-right-radius:4px; }
+    .bot .msg-bubble { border-left:3px solid #00e5ff; border-bottom-left-radius:4px; }
+    .msg-bubble a { color:#00e5ff; text-decoration:none; }
+    .msg-bubble a:hover { text-decoration:underline; }
+    .action-buttons { display:flex; gap:6px; margin-top:4px; opacity:0; transition:0.1s; }
+    .msg-wrapper:hover .action-buttons { opacity:1; }
+    .action-btn { background:#1e293b; border:none; border-radius:16px; padding:2px 10px; font-size:10px; cursor:pointer; color:#b9c7dd; }
+    .action-btn:hover { background:#2d3a52; }
+    .typing-indicator { background:#0f1622; border-radius:20px; padding:10px 16px; display:flex; gap:6px; width:fit-content; border-left:3px solid #00e5ff; align-items:center; }
+    .dot { width:6px; height:6px; background:#00e5ff; border-radius:50%; animation:bounce 1.2s infinite; }
+    .dot:nth-child(2) { animation-delay:0.2s; }
+    .dot:nth-child(3) { animation-delay:0.4s; }
+    @keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
+    .welcome-container { text-align:center; margin:auto; padding:20px; }
+    .welcome-container h2 { font-size:28px; margin-bottom:10px; }
+    .welcome-container p { color:#6c86a3; font-size:14px; margin-bottom:20px; line-height:1.6; }
+    .suggestions-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:20px; max-width:500px; margin-left:auto; margin-right:auto; }
+    .suggestion-card { background:#0f1522; border:1px solid #2a3448; padding:12px; border-radius:12px; cursor:pointer; font-size:13px; transition:0.1s; color:#b9c7dd; text-align:left; }
+    .suggestion-card:hover { border-color:#00e5ff; background:#1a2332; color:white; }
+    .input-area { padding:16px 20px; background:#0a0f1a80; border-top:1px solid #1e2a3a; flex-shrink:0; }
+    .input-wrapper { display:flex; gap:8px; background:#0b111b; border:1px solid #263248; border-radius:28px; padding:6px 12px; align-items:flex-end; }
+    #userInput { background:transparent; border:none; flex:1; color:white; font-size:14px; padding:8px 0; resize:none; outline:none; font-family:inherit; min-width:80px; max-height:110px; line-height:1.5; }
+    .icon-btn-sm { background:#1e293b; border:none; border-radius:30px; width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:white; font-size:16px; flex-shrink:0; transition:0.2s; }
+    .icon-btn-sm:hover { background:#2d3a52; }
+    .file-upload-label { background:#1e293b; border-radius:30px; width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:white; font-size:16px; flex-shrink:0; transition:0.2s; }
+    .file-upload-label:hover { background:#2d3a52; }
+    .send-btn { background:linear-gradient(135deg,#7c3aed,#0ea5e9); border:none; border-radius:30px; width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:white; font-size:16px; flex-shrink:0; transition:0.2s; }
+    .send-btn:hover { opacity:0.85; transform:scale(1.05); }
+    .send-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+    .input-hint { font-size:10px; text-align:center; margin-top:6px; color:#4b556b; }
+    .suggested-question { display:inline-block; background:#1e293b; border-radius:20px; padding:5px 12px; margin:4px 6px 0 0; font-size:12px; cursor:pointer; border:1px solid #334155; color:#94a3b8; transition:0.1s; }
+    .suggested-question:hover { background:#2d3a52; border-color:#00e5ff; color:white; }
+    .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:99; }
+    .overlay.active { display:block; }
+    @media (max-width:700px) {
+      .sidebar { position:fixed; transform:translateX(-100%); z-index:100; height:100%; background:#0a0f1a; transition:0.2s; top:0; left:0; }
+      .sidebar.open { transform:translateX(0); }
+      .menu-toggle { display:block; }
+      .msg-wrapper { max-width:95%; }
+    }
+    pre { background:#03060c; padding:12px; border-radius:8px; overflow-x:auto; font-size:12px; margin:8px 0; border:1px solid #1e2a3a; }
+    code { background:#00e5ff20; padding:2px 5px; border-radius:6px; color:#00e5ff; font-size:12px; }
+    pre code { background:transparent; color:#e2e8f0; padding:0; }
+    strong { color:#ffffff; }
+  </style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="sidebar" id="sidebar">
+  <div class="logo">⚡ THINK AI</div>
+  <button class="new-chat-btn" onclick="newChat()">✦ New Chat</button>
+
+  <div class="section-label">🌐 Language</div>
+  <select id="langSelect">
+    <option value="en">🇬🇧 English</option>
+    <option value="hi">🇮🇳 हिन्दी</option>
+    <option value="hinglish">🌐 Hinglish</option>
+    <option value="pa">🇮🇳 ਪੰਜਾਬੀ</option>
+    <option value="ta">🇮🇳 தமிழ்</option>
+    <option value="te">🇮🇳 తెలుగు</option>
+    <option value="bn">🇧🇩 বাংলা</option>
+    <option value="mr">🇮🇳 मराठी</option>
+  </select>
+
+  <div class="section-label">🔑 Gemini API Key (Free)</div>
+  <div class="api-key-wrapper">
+    <input type="password" id="apiKeyInput" class="api-input" placeholder="AIza...">
+    <button id="toggleKeyBtn" class="icon-btn" title="Show/Hide">👁️</button>
+  </div>
+
+  <div class="model-badge">
+    🎙️ Voice · 📎 Image · 🔗 Links<br>
+    ❓ Questions · 8 Languages<br>
+    ✅ Gemini 1.5 Flash (Free)
+  </div>
+
+  <div class="sidebar-footer">
+    Free key lene ke liye:<br>
+    <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a><br>
+    Key daalo — auto-save hoga 💾
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div id="msgCount">0 messages</div>
+    <div id="statusBadge" style="font-size:12px; color:#22c55e;">● Ready</div>
+  </div>
+
+  <div id="chatBox">
+    <div class="welcome-container" id="welcomeScreen">
+      <h2>🤖 Think AI</h2>
+      <p>Sidebar mein apni free Gemini API key daalein.<br>Phir voice, image, ya text se kuch bhi puchiye!</p>
+      <div class="suggestions-grid">
+        <div class="suggestion-card" onclick="sendQuick('Difference between GPT and Gemini?')">🤖 GPT vs Gemini</div>
+        <div class="suggestion-card" onclick="sendQuick('Python mein AI chatbot kaise banayein?')">🐍 Python AI chatbot</div>
+        <div class="suggestion-card" onclick="sendQuick('Best web development resources 2025')">🌐 Web dev 2025</div>
+        <div class="suggestion-card" onclick="sendQuick('How to start a tech YouTube channel?')">📺 YouTube channel</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrapper">
+      <textarea id="userInput" rows="1" placeholder="Ask anything... (Enter to send)"></textarea>
+      <label class="file-upload-label" title="Image upload">
+        📎
+        <input type="file" id="imageUpload" accept="image/*" style="display:none">
+      </label>
+      <button id="voiceBtn" class="icon-btn-sm" title="Voice input (Chrome)">🎙️</button>
+      <button id="sendBtn" class="send-btn">➤</button>
+    </div>
+    <div class="input-hint">Shift+Enter = new line &nbsp;·&nbsp; 📎 Image upload &nbsp;·&nbsp; 🎙️ Voice (Chrome only)</div>
+  </div>
+</div>
+
+<script>
+  // ---- API KEY ----
+  let currentApiKey = localStorage.getItem('thinkai_gemini_key') || '';
+  const apiInput = document.getElementById('apiKeyInput');
+  if (currentApiKey) apiInput.value = currentApiKey;
+  apiInput.addEventListener('input', (e) => {
+    currentApiKey = e.target.value.trim();
+    localStorage.setItem('thinkai_gemini_key', currentApiKey);
+  });
+  document.getElementById('toggleKeyBtn').addEventListener('click', () => {
+    apiInput.type = apiInput.type === 'password' ? 'text' : 'password';
+  });
+
+  // ---- STATE ----
+  let conversationHistory = [];
+  let msgCount = 0;
+  let isLoading = false;
+
+  // ---- VOICE ----
+  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SR();
+    recognition.continuous = false; recognition.interimResults = false; recognition.lang = 'hi-IN';
+    const voiceBtn = document.getElementById('voiceBtn');
+    voiceBtn.addEventListener('click', () => {
+      if (!currentApiKey) { alert('Pehle sidebar mein API key daalein'); return; }
+      recognition.start();
+      voiceBtn.style.color = '#00e5ff';
+    });
+    recognition.onresult = (e) => {
+      document.getElementById('userInput').value = e.results[0][0].transcript;
+      voiceBtn.style.color = '';
+      askAI();
+    };
+    recognition.onerror = () => { voiceBtn.style.color = ''; alert('Microphone error. Permission allow karein.'); };
+    recognition.onend = () => { voiceBtn.style.color = ''; };
+  } else {
+    document.getElementById('voiceBtn').style.opacity = '0.4';
+    document.getElementById('voiceBtn').title = 'Voice not supported in this browser';
+  }
+
+  // ---- IMAGE UPLOAD ----
+  document.getElementById('imageUpload').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!currentApiKey) { alert('Pehle sidebar mein API key daalein'); e.target.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const base64Data = ev.target.result.split(',')[1];
+      addMessage('user', `📷 Image: ${file.name}`, false);
+      await processImage(base64Data, file.name, file.type || 'image/jpeg');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
+
+  async function processImage(base64Image, filename, mediaType) {
+    if (isLoading) return;
+    isLoading = true; toggleSendBtn(true); setStatus('Analyzing...', '#f59e0b'); showTyping();
+    const lang = document.getElementById('langSelect').value;
+    const sysPrompt = getLanguagePrompt(lang) + ' You MUST start with 🤔 emoji. Describe the image in detail. Then provide "🔗 Helpful Links" (Google and YouTube search links) and "❓ Suggested Questions" with exactly 5 follow-up questions as a numbered list.';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${currentApiKey}`;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [
+            { text: 'Describe this image in detail. Then add helpful links and 5 suggested questions.' },
+            { inline_data: { mime_type: mediaType, data: base64Image } }
+          ]}],
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+        })
+      });
+      const data = await res.json();
+      removeTyping();
+      const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (replyText) {
+        const reply = replyText.startsWith('🤔') ? replyText : '🤔 ' + replyText;
+        addMessage('bot', reply, true);
+        conversationHistory.push({ role: 'user', parts: [{ text: `[Image: ${filename}]` }] });
+        setStatus('Ready', '#22c55e');
+      } else {
+        addMessage('bot', `🤔 Image error: ${data.error?.message || 'Unknown error'}`, false);
+        setStatus('Error', '#ef4444');
+      }
+    } catch (err) {
+      removeTyping();
+      addMessage('bot', `🤔 Network error: ${err.message}`, false);
+      setStatus('Error', '#ef4444');
+    }
+    isLoading = false; toggleSendBtn(false);
+  }
+
+  // ---- LANGUAGE PROMPTS ----
+  function getLanguagePrompt(lang) {
+    const map = {
+      en: 'Respond in English.',
+      hi: 'हिंदी में उत्तर दें।',
+      hinglish: 'Hinglish mix (Hindi+English casual).',
+      pa: 'ਪੰਜਾਬੀ ਵਿੱਚ ਜਵਾਬ ਦਿਓ।',
+      ta: 'தமிழில் பதில் சொல்லுங்கள்.',
+      te: 'తెలుగులో సమాధానం ఇవ్వండి.',
+      bn: 'বাংলায় উত্তর দিন।',
+      mr: 'मराठीत उत्तर द्या.'
+    };
+    return map[lang] || map.en;
+  }
+
+  function getSystemPrompt(lang) {
+    return `${getLanguagePrompt(lang)} You MUST start every response with the 🤔 emoji. Then answer thoroughly. After your answer, include:
+
+**🔗 Helpful Links:**
+- [Search on Google](https://www.google.com/search?q=TOPIC_KEYWORDS)
+- [Watch on YouTube](https://www.youtube.com/results?search_query=TOPIC_KEYWORDS)
+
+**❓ Suggested Questions:**
+1. (relevant follow-up question)
+2. (relevant follow-up question)
+3. (relevant follow-up question)
+4. (relevant follow-up question)
+5. (relevant follow-up question)
+
+Replace TOPIC_KEYWORDS with URL-encoded keywords relevant to the query. If user just says hello, skip links and questions. Use **bold** for emphasis and markdown for code.`;
+  }
+
+  // ---- UTILS ----
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('overlay').classList.toggle('active');
+  }
+  function updateMsgCount() { document.getElementById('msgCount').innerText = `${msgCount} messages`; }
+  function toggleSendBtn(d) { document.getElementById('sendBtn').disabled = d; }
+  function setStatus(text, color) { const el = document.getElementById('statusBadge'); el.innerText = '● ' + text; el.style.color = color; }
+
+  // ---- MARKDOWN ----
+  function formatMarkdown(text) {
+    return text
+      .replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\n/g, '<br>');
+  }
+
+  // ---- CLICKABLE QUESTIONS ----
+  function makeInteractive(html) {
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    div.querySelectorAll('a').forEach(a => { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); });
+    const headings = Array.from(div.querySelectorAll('strong, em, h2, h3, h4, b'));
+    for (let h of headings) {
+      const txt = h.innerText || h.textContent || '';
+      if (txt.includes('Suggested Questions') || txt.includes('❓')) {
+        let next = h.nextElementSibling;
+        while (next && next.tagName !== 'UL' && next.tagName !== 'OL') next = next.nextElementSibling;
+        if (next) {
+          next.querySelectorAll('li').forEach(li => {
+            const qText = li.innerText.trim().replace(/^\d+\.\s*/, '');
+            if (qText.length > 3) {
+              const chip = document.createElement('span');
+              chip.className = 'suggested-question';
+              chip.innerText = qText;
+              chip.onclick = () => { document.getElementById('userInput').value = qText; askAI(); };
+              li.innerHTML = ''; li.style.listStyle = 'none'; li.appendChild(chip);
+            }
+          });
+          break;
+        }
+      }
+    }
+    return div.innerHTML;
+  }
+
+  // ---- ADD MESSAGE ----
+  function addMessage(role, text, pushToHistory = true) {
+    const welcome = document.getElementById('welcomeScreen');
+    if (welcome) welcome.remove();
+    const container = document.getElementById('chatBox');
+    const wrapper = document.createElement('div');
+    wrapper.className = `msg-wrapper ${role}`;
+    const time = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    meta.innerHTML = role === 'user'
+      ? `<span>${time}</span><span>You</span>`
+      : `<span style="color:#00e5ff;">🤖 Think AI</span><span>${time}</span>`;
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    let formatted = formatMarkdown(text);
+    if (role === 'bot') formatted = makeInteractive(formatted);
+    bubble.innerHTML = formatted;
+    const actions = document.createElement('div');
+    actions.className = 'action-buttons';
+    const copyBtn = document.createElement('button');
+    copyBtn.innerText = '📋 Copy'; copyBtn.className = 'action-btn';
+    copyBtn.onclick = () => { navigator.clipboard.writeText(text); copyBtn.innerText = '✓'; setTimeout(() => copyBtn.innerText = '📋 Copy', 1500); };
+    actions.appendChild(copyBtn);
+    if (role === 'bot') {
+      const speakBtn = document.createElement('button');
+      speakBtn.innerText = '🔊 Suno'; speakBtn.className = 'action-btn';
+      speakBtn.onclick = () => { window.speechSynthesis.cancel(); window.speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'hi-IN' })); };
+      actions.appendChild(speakBtn);
+      const regenBtn = document.createElement('button');
+      regenBtn.innerText = '⟳ Regenerate'; regenBtn.className = 'action-btn';
+      regenBtn.onclick = regenerateLast;
+      actions.appendChild(regenBtn);
+    }
+    wrapper.appendChild(meta); wrapper.appendChild(bubble); wrapper.appendChild(actions);
+    container.appendChild(wrapper);
+    container.scrollTop = container.scrollHeight;
+    if (pushToHistory) {
+      conversationHistory.push({ role: role === 'user' ? 'user' : 'model', parts: [{ text }] });
+      msgCount++; updateMsgCount();
+    }
+  }
+
+  // ---- TYPING ----
+  function showTyping() {
+    removeTyping();
+    const div = document.createElement('div');
+    div.id = 'typingIndicator'; div.className = 'msg-wrapper bot';
+    div.innerHTML = '<div class="typing-indicator"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+    document.getElementById('chatBox').appendChild(div);
+    document.getElementById('chatBox').scrollTop = document.getElementById('chatBox').scrollHeight;
+  }
+  function removeTyping() { document.getElementById('typingIndicator')?.remove(); }
+
+  // ---- REGENERATE ----
+  async function regenerateLast() {
+    if (isLoading) return;
+    const lastUser = [...conversationHistory].reverse().find(m => m.role === 'user');
+    if (!lastUser) return;
+    const lastBotIdx = conversationHistory.findLastIndex(m => m.role === 'model');
+    if (lastBotIdx !== -1) { conversationHistory.splice(lastBotIdx, 1); msgCount--; updateMsgCount(); }
+    const bots = document.querySelectorAll('.msg-wrapper.bot');
+    if (bots.length) bots[bots.length - 1].remove();
+    await askGemini(lastUser.parts[0].text, true);
+  }
+
+  // ---- GEMINI CALL ----
+  async function askGemini(userMessage, isRegen = false) {
+    if (isLoading) return;
+    if (!currentApiKey || !currentApiKey.startsWith('AIza')) {
+      addMessage('bot', '🤔 Pehle sidebar mein valid Gemini API key daalein. Free key yahan se lo: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>', false);
+      return;
+    }
+    isLoading = true; toggleSendBtn(true); setStatus('Thinking...', '#f59e0b');
+    if (!isRegen) addMessage('user', userMessage, true);
+    showTyping();
+    const lang = document.getElementById('langSelect').value;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${currentApiKey}`;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: userMessage }] }],
+          systemInstruction: { parts: [{ text: getSystemPrompt(lang) }] },
+          generationConfig: { temperature: 0.7, maxOutputTokens: 1500 }
+        })
+      });
+      const data = await res.json();
+      removeTyping();
+      const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (replyText) {
+        const reply = replyText.startsWith('🤔') ? replyText : '🤔 ' + replyText;
+        addMessage('bot', reply, true);
+        setStatus('Ready', '#22c55e');
+      } else {
+        let errMsg = data.error?.message || 'Unknown error';
+        if (errMsg.includes('API key not valid') || errMsg.includes('expired')) errMsg = 'API key invalid/expired. Nayi key lo: aistudio.google.com/apikey';
+        addMessage('bot', `🤔 Error: ${errMsg}`, false);
+        setStatus('Error', '#ef4444');
+      }
+    } catch (err) {
+      removeTyping();
+      addMessage('bot', `🤔 Network error: ${err.message}`, false);
+      setStatus('Error', '#ef4444');
+    }
+    isLoading = false; toggleSendBtn(false);
+    document.getElementById('userInput').focus();
+  }
+
+  // ---- ASK AI ----
+  async function askAI() {
+    const inputField = document.getElementById('userInput');
+    const message = inputField.value.trim();
+    if (!message || isLoading) return;
+    inputField.value = ''; inputField.style.height = 'auto';
+    await askGemini(message, false);
+  }
+
+  function sendQuick(text) { document.getElementById('userInput').value = text; askAI(); }
+
+  // ---- NEW CHAT ----
+  function newChat() {
+    conversationHistory = []; msgCount = 0; updateMsgCount(); setStatus('Ready', '#22c55e');
+    document.getElementById('chatBox').innerHTML = `
+    <div class="welcome-container" id="welcomeScreen">
+      <h2>🤖 Think AI</h2>
+      <p>Sidebar mein apni free Gemini API key daalein.<br>Phir voice, image, ya text se kuch bhi puchiye!</p>
+      <div class="suggestions-grid">
+        <div class="suggestion-card" onclick="sendQuick('Difference between GPT and Gemini?')">🤖 GPT vs Gemini</div>
+        <div class="suggestion-card" onclick="sendQuick('Python mein AI chatbot kaise banayein?')">🐍 Python AI chatbot</div>
+        <div class="suggestion-card" onclick="sendQuick('Best web development resources 2025')">🌐 Web dev 2025</div>
+        <div class="suggestion-card" onclick="sendQuick('How to start a tech YouTube channel?')">📺 YouTube channel</div>
+      </div>
+    </div>`;
+    if (window.innerWidth <= 700) toggleSidebar();
+  }
+
+  // ---- EVENT LISTENERS ----
+  const textarea = document.getElementById('userInput');
+  textarea.addEventListener('input', function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 110) + 'px'; });
+  textarea.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askAI(); } });
+  document.getElementById('sendBtn').addEventListener('click', askAI);
+</script>
+</body>
+</html>
